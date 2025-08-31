@@ -2,24 +2,6 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
-import 'home.dart'; // apna HomePage file ka path
-
-void main() {
-  runApp(const MyApp());
-}
-
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: LoginPage(),
-    );
-  }
-}
-
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -28,55 +10,48 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final TextEditingController usernameController = TextEditingController();
-  final TextEditingController passwordController = TextEditingController();
-  bool isLoading = false;
+  final TextEditingController _usernameController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
 
-  Future<void> login() async {
-    final username = usernameController.text.trim();
-    final password = passwordController.text.trim();
+  bool _isLoading = false;
 
-    if (username.isEmpty || password.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please enter username and password")),
-      );
-      return;
-    }
-
+  Future<void> _login() async {
     setState(() {
-      isLoading = true;
+      _isLoading = true;
     });
+
+    var url = Uri.parse("https://fakestoreapi.com/auth/login");
 
     try {
       var response = await http.post(
-        Uri.parse("https://fakestoreapi.com/auth/login"),
+        url,
         headers: {"Content-Type": "application/json"},
-        body: jsonEncode({"username": username, "password": password}),
+        body: jsonEncode({
+          "username": _usernameController.text.trim(),
+          "password": _passwordController.text.trim(),
+        }),
       );
 
       if (response.statusCode == 200) {
         var data = jsonDecode(response.body);
         String token = data['token'];
 
-        // Navigate to HomePage
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => HomePage(token: token)),
+        // Show success message
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Login Successful! Token: $token")),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Login failed! Check username/password"),
-          ),
+          const SnackBar(content: Text("Invalid username or password")),
         );
       }
     } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text("Error: $e")));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Error: $e")),
+      );
     } finally {
       setState(() {
-        isLoading = false;
+        _isLoading = false;
       });
     }
   }
@@ -93,15 +68,16 @@ class _LoginPageState extends State<LoginPage> {
             children: [
               const SizedBox(height: 30),
 
-              // Logo
+              /// Logo
               const Icon(
                 Icons.health_and_safety_outlined,
                 color: Colors.black,
                 size: 70,
               ),
+
               const SizedBox(height: 10),
 
-              // App Name
+              /// App Name
               const Text(
                 "HealthPal",
                 style: TextStyle(
@@ -110,9 +86,10 @@ class _LoginPageState extends State<LoginPage> {
                   color: Colors.black87,
                 ),
               ),
+
               const SizedBox(height: 25),
 
-              // Welcome Text
+              /// Welcome Text
               const Text(
                 "Hi, Welcome Back!",
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
@@ -122,55 +99,142 @@ class _LoginPageState extends State<LoginPage> {
                 "Hope you're doing fine.",
                 style: TextStyle(fontSize: 14, color: Colors.black54),
               ),
+
               const SizedBox(height: 35),
 
-              // Username TextField
+              /// Username TextField
               TextField(
-                controller: usernameController,
+                controller: _usernameController,
                 decoration: InputDecoration(
-                  hintText: "username", // ❌ Postman ke liye username
+                  hintText: "Your Username",
                   prefixIcon: const Icon(Icons.person_outline),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
               ),
+
               const SizedBox(height: 15),
 
-              // Password TextField
+              /// Password TextField
               TextField(
-                controller: passwordController,
+                controller: _passwordController,
                 obscureText: true,
                 decoration: InputDecoration(
-                  hintText: "password",
+                  hintText: "Password",
                   prefixIcon: const Icon(Icons.lock_outline),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
               ),
+
               const SizedBox(height: 20),
 
-              // Sign In Button
+              /// Sign In Button
               SizedBox(
                 width: double.infinity,
                 height: 50,
                 child: ElevatedButton(
-                  onPressed: isLoading ? null : login,
+                  onPressed: _isLoading ? null : _login,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.black87,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  child:
-                      isLoading
-                          ? const CircularProgressIndicator(color: Colors.white)
-                          : const Text(
-                            "Sign In",
-                            style: TextStyle(fontSize: 16, color: Colors.white),
-                          ),
+                  child: _isLoading
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : const Text(
+                          "Sign In",
+                          style: TextStyle(fontSize: 16, color: Colors.white),
+                        ),
                 ),
+              ),
+
+              const SizedBox(height: 20),
+
+              /// OR Divider
+              Row(
+                children: const [
+                  Expanded(child: Divider(thickness: 1)),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 10),
+                    child: Text("or"),
+                  ),
+                  Expanded(child: Divider(thickness: 1)),
+                ],
+              ),
+
+              const SizedBox(height: 20),
+
+              /// Google Sign In Button
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: OutlinedButton.icon(
+                  onPressed: () {},
+                  icon: Image.asset("asset/google.png", height: 22),
+                  label: const Text(
+                    "Sign In with Google",
+                    style: TextStyle(color: Colors.black87, fontSize: 15),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 15),
+
+              /// Facebook Sign In Button
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: OutlinedButton.icon(
+                  onPressed: () {},
+                  icon: Image.asset("asset/facebook.png", height: 22),
+                  label: const Text(
+                    "Sign In with Facebook",
+                    style: TextStyle(color: Colors.black87, fontSize: 15),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              /// Forgot Password
+              const Text(
+                "Forgot password?",
+                style: TextStyle(
+                  color: Colors.blue,
+                  fontSize: 14,
+                  decoration: TextDecoration.underline,
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              /// Sign Up Text
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: const [
+                  Text("Don’t have an account yet? "),
+                  Text(
+                    "Sign up",
+                    style: TextStyle(
+                      color: Colors.blue,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -179,3 +243,4 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 }
+
